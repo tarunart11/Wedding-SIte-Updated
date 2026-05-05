@@ -1,0 +1,7 @@
+# Apache rewrite rule for SPA routing
+# If the request is not a real file or directory, serve index.html
+RewriteEngine On
+RewriteBase /
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^.*$ /index.html [L,R=200]

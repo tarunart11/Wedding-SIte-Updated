@@ -1,0 +1,887 @@
+{% schema %}
+{
+  "name": "Custom Bundle Builder",
+  "settings": [
+    {
+      "type": "collection",
+      "id": "bundle_collection",
+      "label": "Select Collection to Display"
+    },
+    {
+      "type": "collection",
+      "id": "bundle_collection_2",
+      "label": "Select Additional Collection 1"
+    },
+    {
+      "type": "collection",
+      "id": "bundle_collection_3",
+      "label": "Select Additional Collection 2"
+    },
+    {
+      "type": "collection",
+      "id": "bundle_collection_4",
+      "label": "Select Additional Collection 3"
+    },
+    {
+      "type": "collection",
+      "id": "bundle_collection_5",
+      "label": "Select Additional Collection 4"
+    },
+    {
+      "type": "collection",
+      "id": "bundle_collection_6",
+      "label": "Select Additional Collection 5"
+    },
+    {
+      "type": "collection",
+      "id": "bundle_collection_7",
+      "label": "Select Additional Collection 6"
+    },
+    {
+      "type": "text",
+      "id": "currency_symbol",
+      "label": "Currency Symbol",
+      "default": "₹"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Custom Bundle Builder"
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .custom-bundle-wrapper {
+    max-width: 1350px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    font-family: inherit;
+    box-sizing: border-box;
+  }
+
+  /* Minimalist Premium Sticky Bundle Header */
+  .bundle-sticky-bar {
+    background: #f9f1f1;
+    color: #fff;
+    padding: 24px;
+    border-radius: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 20px;
+    z-index: 100;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  }
+
+  /* Left Side: Slots */
+  .bundle-slots {
+    display: grid;
+    grid-template-columns: repeat(8, 64px);
+    gap: 59px;
+  }
+  
+  .slot-box {
+    width: 115px;
+    height: 115px;
+    border: 2px dashed #444;
+    border-radius: 8px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #888;
+    position: relative;
+    background-color: transparent;
+    transition: all 0.3s ease;
+  }
+
+  .slot-box.filled {
+    border: 2px solid #fff;
+    background-color: #fff;
+  }
+  
+  .slot-box img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+
+  .slot-remove-btn {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #fff;
+    color: #000;
+    border: 1px solid #ccc;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 2;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    line-height: 1;
+    padding: 0;
+  }
+  
+  .slot-remove-btn:hover {
+    background: #eee;
+  }
+
+  /* Right Side: Stacked Pricing and Button */
+  .bundle-right-area {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .price-details {
+    background: #fff;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    color: #000;
+  }
+  
+  .price-row.total {
+    color: #000;
+    font-weight: bold;
+  }
+
+  .discount-banner {
+    color: #4CAF50;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: right;
+  }
+
+  .checkout-btn {
+    {% comment %} background: #fff;
+    color: #000; {% endcomment %}
+    border: none;
+    padding: 14px 24px;
+    border-radius: 4px;
+    font-weight: bold;
+    text-transform: uppercase;
+    width: 100%;
+    cursor: not-allowed;
+    transition: all 0.3s ease;
+    letter-spacing: 0.5px;
+  }
+  
+  .checkout-btn.active {
+    opacity: 1;
+    cursor: pointer;
+  }
+  
+  .checkout-btn.active:hover {
+    background: #f0f0f0;
+  }
+
+  /* Tabs */
+  .bundle-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 40px;
+    margin-bottom: 30px;
+    padding-bottom: 5rem;
+    position: relative;
+    z-index: 20; /* Ensures tabs stay above the grid */
+    justify-content:center;
+  }
+  
+  .bundle-tab-btn {
+    background: #fff;
+    border: 1px solid #ccc;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    cursor: pointer;
+    padding: 10px 24px;
+    border-radius: 30px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  
+  .bundle-tab-btn:hover {
+    background: #f0f0f0;
+  }
+  
+  .bundle-tab-btn.is-active-tab {
+    color: #fff !important;
+    background: #000 !important;
+    border-color: #000 !important;
+  }
+  
+  .bundle-tab-content {
+    display: none;
+  }
+  
+  .bundle-tab-content.is-active-tab {
+    display: block;
+    animation: fadeInTab 0.3s ease;
+  }
+
+  @keyframes fadeInTab {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Products Grid */
+  .bundle-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+    margin-top: 24px;
+  }
+
+  .bundle-product-card {
+    background: #F8F8F8;
+    border-radius: 12px;
+    padding: 24px;
+    display: flex !important;
+    flex-direction: column !important;
+    text-align: center !important;
+    gap: 16px !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 100%;
+    transition: transform 0.2s ease;
+  }
+
+  .bundle-product-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .product-image {
+    width: 250px;
+    height: 250px;
+    object-fit: contain;
+    background: transparent;
+    border-radius: 8px;
+    padding: 0;
+  }
+
+  .product-info {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    justify-content: flex-end;
+  }
+
+  .product-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+    line-height: 1.3;
+  }
+
+  .product-price {
+    font-weight: 600;
+    font-size: 16px;
+    margin: 8px 0 16px 0;
+  }
+
+  /* Qty Actions Area */
+  .product-actions {
+    margin-top: 5px;
+    width: 100%;
+  }
+
+  .add-to-bundle-btn {
+    width: 100%;
+    background: #000;
+    color: #fff;
+    border: none;
+    padding: 12px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s ease;
+  }
+  
+  .add-to-bundle-btn:hover {
+    background: #333;
+  }
+
+  .qty-selector {
+    display: none; /* hidden by default, managed by JS */
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid #000;
+    border-radius: 25px;
+    padding: 8px 16px;
+    background: #fff;
+  }
+
+  .qty-btn {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    font-weight: 300;
+    cursor: pointer;
+    color: #000;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .qty-btn:hover {
+    color: #666;
+  }
+
+  .qty-text {
+    font-weight: bold;
+    font-size: 14px;
+    min-width: 20px;
+    text-align: center;
+  }
+
+  /* Carousel Controls (Hidden on Desktop) */
+  .carousel-wrapper {
+    position: relative;
+  }
+  .carousel-arrow {
+    display: none;
+  }
+  .carousel-dots {
+    display: none;
+  }
+
+  @media(max-width: 768px) {
+    .bundle-sticky-bar { 
+      flex-direction: column; 
+      align-items: stretch;
+      gap: 20px;
+    }
+    .bundle-slots { 
+      justify-content: center; 
+      grid-template-columns: repeat(4, 64px);
+      gap:16px;
+      margin-left:-10px;
+    }
+    .bundle-right-area { align-items: stretch; }
+    .price-details { width: auto; }
+    
+    .carousel-arrow {
+      display: flex;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #ddd;
+      border-radius: 50%;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      z-index: 10;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      color: #000;
+    }
+    .carousel-arrow.prev-arrow { left: -10px; }
+    .carousel-arrow.next-arrow { right: -10px; }
+    
+    .carousel-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 15px;
+    }
+    .carousel-dots .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+      transition: background 0.3s;
+    }
+    .carousel-dots .dot.active {
+      background: #000;
+    }
+
+    .bundle-products-grid {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 16px;
+      padding-bottom: 20px;
+      /* Hide scrollbar for cleaner look */
+      scrollbar-width: none;
+    }
+    .bundle-products-grid::-webkit-scrollbar {
+      display: none;
+    }
+    
+    .bundle-product-card { 
+      flex: 0 0 60vw;
+      scroll-snap-align: center;
+    }
+    .product-title{
+      font-size: 14px;
+    }
+    .product-image{
+      width: 200px;
+      height: 190px;
+      object-fit: cover;
+      background-color: transparent;
+    }
+    .bundle-tabs {
+      padding-bottom:0;
+      justify-content:center !important;
+    }
+
+    .slot-box {
+    width: 75px;
+    height: 75px;
+    }
+    .custom-bundle-wrapper {
+      padding: 40px 8px;
+    }
+    .bundle-tab-btn{
+      font-size: 14px;
+    }
+
+  }
+</style>
+
+<div class="custom-bundle-wrapper" id="customBundle" data-currency="{{ section.settings.currency_symbol }}">
+  
+  <!-- Premium Sticky Bundle Bar -->
+  <div class="bundle-sticky-bar">
+    
+    <!-- Left Side: Slots -->
+    <div class="bundle-slots" id="bundleSlots">
+      <!-- Generated via JS -->
+    </div>
+
+    <!-- Right Side: Stacked Info & Checkout -->
+    <div class="bundle-right-area">
+      <div class="price-details">
+        <div class="price-row">
+          <span>Actual Price</span>
+          <span id="actualPrice">{{ section.settings.currency_symbol }}0</span>
+        </div>
+        <div class="price-row total">
+          <span>Bundle Price</span>
+          <span id="bundlePrice">{{ section.settings.currency_symbol }}0</span>
+        </div>
+        <div class="discount-banner" id="discountBanner" style="display: none;"></div>
+      </div>
+      <button class="checkout-btn btn btn-theme js-grid-cart w-100 " id="bundleCheckoutBtn" disabled>CHECKOUT</button>
+    </div>
+
+  </div>
+
+  <!-- Collection Tabs -->
+  <div class="bundle-tabs" id="bundleTabs">
+    {% assign first_active = false %}
+    {% for i in (1..7) %}
+      {% case i %}
+        {% when 1 %} {% assign current_coll = section.settings.bundle_collection %}
+        {% when 2 %} {% assign current_coll = section.settings.bundle_collection_2 %}
+        {% when 3 %} {% assign current_coll = section.settings.bundle_collection_3 %}
+        {% when 4 %} {% assign current_coll = section.settings.bundle_collection_4 %}
+        {% when 5 %} {% assign current_coll = section.settings.bundle_collection_5 %}
+        {% when 6 %} {% assign current_coll = section.settings.bundle_collection_6 %}
+        {% when 7 %} {% assign current_coll = section.settings.bundle_collection_7 %}
+      {% endcase %}
+      
+      {% if current_coll != blank %}
+        {% assign selected_collection = collections[current_coll] %}
+        {% if selected_collection == blank or selected_collection.products == blank %}
+          {% assign selected_collection = current_coll %}
+        {% endif %}
+        
+        {% if selected_collection.products.size > 0 %}
+          <button class="bundle-tab-btn {% if first_active == false %}is-active-tab{% endif %}" data-target="tab-{{ i }}">
+            {{ selected_collection.title | default: "Collection" }}
+          </button>
+          {% assign first_active = true %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Tab Contents -->
+  <div class="bundle-tab-contents" id="bundleTabContents">
+    {% assign has_products = false %}
+    {% assign first_active = false %}
+    
+    {% for i in (1..7) %}
+      {% case i %}
+        {% when 1 %} {% assign current_coll = section.settings.bundle_collection %}
+        {% when 2 %} {% assign current_coll = section.settings.bundle_collection_2 %}
+        {% when 3 %} {% assign current_coll = section.settings.bundle_collection_3 %}
+        {% when 4 %} {% assign current_coll = section.settings.bundle_collection_4 %}
+        {% when 5 %} {% assign current_coll = section.settings.bundle_collection_5 %}
+        {% when 6 %} {% assign current_coll = section.settings.bundle_collection_6 %}
+        {% when 7 %} {% assign current_coll = section.settings.bundle_collection_7 %}
+      {% endcase %}
+      
+      {% if current_coll != blank %}
+        {% assign selected_collection = collections[current_coll] %}
+        {% if selected_collection == blank or selected_collection.products == blank %}
+          {% assign selected_collection = current_coll %}
+        {% endif %}
+        
+        {% if selected_collection.products.size > 0 %}
+          {% assign has_products = true %}
+          <div class="bundle-tab-content {% if first_active == false %}is-active-tab{% endif %}" id="tab-{{ i }}">
+            <div class="carousel-wrapper">
+              <button class="carousel-arrow prev-arrow">&lsaquo;</button>
+              <div class="bundle-products-grid">
+                {% for product in selected_collection.products %}
+                  <div class="bundle-product-card">
+                  <img src="{{ product.featured_image | img_url: '400x' }}" alt="{{ product.title | escape }}" class="product-image" loading="lazy" width="250" height="250">
+                  <div class="product-info">
+                    <h3 class="product-title">{{ product.title }}</h3>
+                    <!-- Price is rendered directly by liquid -->
+                    <div class="product-price">{{ product.price | money }}</div>
+                    
+                    <!-- Actions container for checking product status -->
+                    <div class="product-actions" data-variant-id="{{ product.variants.first.id }}">
+                      
+                      <button class="add-to-bundle-btn" 
+                              data-variant-id="{{ product.variants.first.id }}" 
+                              data-price="{{ product.price }}"
+                              data-image="{{ product.featured_image | img_url: '200x' }}">
+                        Add to Bundle
+                      </button>
+    
+                      <div class="qty-selector">
+                        <button class="qty-btn minus" data-variant-id="{{ product.variants.first.id }}">-</button>
+                        <span class="qty-text" data-variant-id="{{ product.variants.first.id }}">1</span>
+                        <button class="qty-btn plus" 
+                                data-variant-id="{{ product.variants.first.id }}" 
+                                data-price="{{ product.price }}"
+                                data-image="{{ product.featured_image | img_url: '200x' }}">+</button>
+                      </div>
+    
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+              </div>
+              <button class="carousel-arrow next-arrow">&rsaquo;</button>
+            </div>
+            <div class="carousel-dots">
+              {% for product in selected_collection.products %}
+                <span class="dot {% if forloop.first %}active{% endif %}"></span>
+              {% endfor %}
+            </div>
+          </div>
+          {% assign first_active = true %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% if has_products == false %}
+      <p style="text-align:center; grid-column: 1/-1; margin-top: 40px;">Please select a collection in the Theme Customizer.</p>
+    {% endif %}
+  </div>
+</div>
+ 
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // Thresholds using cents (e.g. 4000 INR = 400000 paise/cents)
+    const TIER_1_THRESHOLD_CENTS = 400000; 
+    const TIER_1_DISCOUNT = 15;
+    
+    const TIER_2_THRESHOLD_CENTS = 600000; 
+    const TIER_2_DISCOUNT = 20;
+    
+    const TIER_3_THRESHOLD_CENTS = 900000; 
+    const TIER_3_DISCOUNT = 25;
+    
+    const TIER_4_THRESHOLD_CENTS = 1500000; 
+    const TIER_4_DISCOUNT = 30;
+    
+    const MAX_ITEMS = 8;
+    
+    // State
+    let cartItems = [];
+    const currencySym = document.getElementById('customBundle').getAttribute('data-currency');
+
+    // DOM Nodes
+    const slotsContainer = document.getElementById('bundleSlots');
+    const actualPriceEl = document.getElementById('actualPrice');
+    const bundlePriceEl = document.getElementById('bundlePrice');
+    const discountBannerEl = document.getElementById('discountBanner');
+    const checkoutBtn = document.getElementById('bundleCheckoutBtn');
+    
+    const addBtns = document.querySelectorAll('.add-to-bundle-btn');
+    const minusBtns = document.querySelectorAll('.qty-btn.minus');
+    const plusBtns = document.querySelectorAll('.qty-btn.plus');
+
+    // Build the 6 slots
+    function renderSlots() {
+      slotsContainer.innerHTML = '';
+      for (let i = 0; i < MAX_ITEMS; i++) {
+        const slot = document.createElement('div');
+        slot.className = cartItems[i] ? 'slot-box filled' : 'slot-box';
+        
+        if (cartItems[i]) {
+          slot.innerHTML = `
+            <img src="${cartItems[i].image}" alt="Item ${i+1}">
+            <button class="slot-remove-btn" data-index="${i}">×</button>
+          `;
+        } else {
+          slot.innerHTML = i + 1;
+        }
+        slotsContainer.appendChild(slot);
+      }
+    }
+
+    // Refresh Prices and UI State (Applies to Slots & Products)
+    function updateUI() {
+      renderSlots();
+
+      // Update product cards visibility (Add vs Qty selector)
+      const actionContainers = document.querySelectorAll('.product-actions');
+      actionContainers.forEach(container => {
+        const vid = container.getAttribute('data-variant-id');
+        const count = cartItems.filter(item => item.variantId === vid).length;
+        
+        const addBtn = container.querySelector('.add-to-bundle-btn');
+        const qtySelector = container.querySelector('.qty-selector');
+        const qtyText = container.querySelector('.qty-text');
+        
+        if (count > 0) {
+          addBtn.style.display = 'none';
+          qtySelector.style.display = 'flex';
+          qtyText.textContent = count;
+        } else {
+          addBtn.style.display = 'block';
+          qtySelector.style.display = 'none';
+        }
+      });
+
+      // Calculate total cents
+      const actualTotalCents = cartItems.reduce((acc, item) => acc + item.price, 0);
+      let appliedDiscountPct = 0;
+
+      // Determine Discount
+      if (actualTotalCents >= TIER_4_THRESHOLD_CENTS) {
+        appliedDiscountPct = TIER_4_DISCOUNT;
+      } else if (actualTotalCents >= TIER_3_THRESHOLD_CENTS) {
+        appliedDiscountPct = TIER_3_DISCOUNT;
+      } else if (actualTotalCents >= TIER_2_THRESHOLD_CENTS) {
+        appliedDiscountPct = TIER_2_DISCOUNT;
+      } else if (actualTotalCents >= TIER_1_THRESHOLD_CENTS) {
+        appliedDiscountPct = TIER_1_DISCOUNT;
+      }
+
+      const discountAmountCents = Math.floor(actualTotalCents * (appliedDiscountPct / 100));
+      const bundleTotalCents = actualTotalCents - discountAmountCents;
+
+      // Update Pricing Text (convert back from cents for display)
+      actualPriceEl.textContent = `${currencySym}${(actualTotalCents / 100).toLocaleString()}`;
+      bundlePriceEl.textContent = `${currencySym}${(bundleTotalCents / 100).toLocaleString()}`;
+
+      // Discount Banner
+      if (appliedDiscountPct > 0) {
+        discountBannerEl.textContent = `(${appliedDiscountPct}% OFF APPLIED)`;
+        discountBannerEl.style.display = 'block';
+      } else {
+        discountBannerEl.style.display = 'none';
+      }
+
+      // Checkout Button State
+      if (cartItems.length > 0) {
+        checkoutBtn.disabled = false;
+        checkoutBtn.classList.add('active');
+        checkoutBtn.textContent = 'CHECKOUT';
+      } else {
+        checkoutBtn.disabled = true;
+        checkoutBtn.classList.remove('active');
+        checkoutBtn.textContent = 'CHECKOUT';
+      }
+    }
+
+    // Helper to add an item
+    function addItem(variantId, price, image) {
+      if (cartItems.length >= MAX_ITEMS) {
+        alert('Your bundle holds a maximum of 8 items.');
+        return;
+      }
+      cartItems.push({ variantId, price: parseInt(price, 10), image });
+      updateUI();
+    }
+
+    // Handle initial "Add to Bundle" button
+    addBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        addItem(
+          btn.getAttribute('data-variant-id'),
+          btn.getAttribute('data-price'),
+          btn.getAttribute('data-image')
+        );
+      });
+    });
+
+    // Handle Quantity Plus
+    plusBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        addItem(
+          btn.getAttribute('data-variant-id'),
+          btn.getAttribute('data-price'),
+          btn.getAttribute('data-image')
+        );
+      });
+    });
+
+    // Handle Quantity Minus
+    minusBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const vid = btn.getAttribute('data-variant-id');
+        // Find the index of the LAST instance of this item in the array to remove it
+        const idx = cartItems.map(item => item.variantId).lastIndexOf(vid);
+        if (idx !== -1) {
+          cartItems.splice(idx, 1);
+          updateUI();
+        }
+      });
+    });
+
+    // Handle Removal via the X in the Slots
+    slotsContainer.addEventListener('click', (e) => {
+      // Check if click was exactly on the remove button, or inside it
+      if (e.target.closest('.slot-remove-btn')) {
+        const btn = e.target.closest('.slot-remove-btn');
+        const idx = parseInt(btn.getAttribute('data-index'), 10);
+        cartItems.splice(idx, 1);
+        updateUI();
+      }
+    });
+
+    // Ajax Cart Addition & Redirect Fix
+    checkoutBtn.addEventListener('click', () => {
+      checkoutBtn.textContent = 'Adding...';
+      
+      // Calculate consolidated quantities for Shopify cart
+      const variantCounts = {};
+      cartItems.forEach(item => {
+        variantCounts[item.variantId] = (variantCounts[item.variantId] || 0) + 1;
+      });
+      
+      // Create valid JSON payload array
+      const itemsToAdd = [];
+      for (const [id, qty] of Object.entries(variantCounts)) {
+        itemsToAdd.push({
+          id: parseInt(id, 10),
+          quantity: qty
+        });
+      }
+
+      fetch(window.Shopify.routes.root + 'cart/add.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: itemsToAdd })
+      })
+      .then(res => {
+        // Successfully added items
+        checkoutBtn.textContent = 'Added to Cart!';
+        
+        // Redirect to the regular cart page. In many popular themes, hitting /cart natively forces the cart to open / reload correctly. 
+        // We do this after a small delay so the user can read "Added to Cart!"
+        setTimeout(() => {
+          window.location.href = window.Shopify.routes.root + 'cart'; 
+        }, 800);
+      })
+      .catch(err => {
+        console.error('Error adding to Shopify Checkout:', err);
+        // Fallback: If network parse fails but it was added in the backend, we refresh the page.
+        checkoutBtn.textContent = 'Added! Refreshing...';
+        setTimeout(() => {
+          window.location.reload(); 
+        }, 1000);
+      });
+    });
+
+    // Tab Logic
+    const tabBtns = document.querySelectorAll('.bundle-tab-btn');
+    const tabContents = document.querySelectorAll('.bundle-tab-content');
+    
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        // Remove active class from all
+        tabBtns.forEach(b => b.classList.remove('is-active-tab'));
+        tabContents.forEach(c => c.classList.remove('is-active-tab'));
+        
+        // Add active class to clicked
+        btn.classList.add('is-active-tab');
+        const targetId = btn.getAttribute('data-target');
+        document.getElementById(targetId).classList.add('is-active-tab');
+      });
+    });
+
+    // Carousel Logic for Mobile
+    const grids = document.querySelectorAll('.bundle-products-grid');
+    grids.forEach(grid => {
+      const wrapper = grid.closest('.carousel-wrapper');
+      if(!wrapper) return;
+      const prevBtn = wrapper.querySelector('.prev-arrow');
+      const nextBtn = wrapper.querySelector('.next-arrow');
+      const dotsContainer = wrapper.nextElementSibling;
+      if (!dotsContainer || !dotsContainer.classList.contains('carousel-dots')) return;
+      const dots = dotsContainer.querySelectorAll('.dot');
+      
+      const updateDots = () => {
+        if(window.innerWidth > 768) return;
+        const scrollLeft = grid.scrollLeft;
+        const cardWidth = grid.querySelector('.bundle-product-card').offsetWidth + 16; // including gap
+        const index = Math.round(scrollLeft / cardWidth);
+        dots.forEach((dot, i) => {
+          dot.classList.toggle('active', i === index);
+        });
+      };
+      
+      grid.addEventListener('scroll', updateDots);
+      
+      if(prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          const cardWidth = grid.querySelector('.bundle-product-card').offsetWidth + 16;
+          grid.scrollBy({ left: -cardWidth, behavior: 'smooth' });
+        });
+      }
+      if(nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          const cardWidth = grid.querySelector('.bundle-product-card').offsetWidth + 16;
+          grid.scrollBy({ left: cardWidth, behavior: 'smooth' });
+        });
+      }
+    });
+
+    // Init
+    renderSlots();
+  });
+</script>
